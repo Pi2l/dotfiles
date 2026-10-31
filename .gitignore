@@ -6,3 +6,11 @@
 !.config/Code/User/profiles/*.json
 !.config/Code/User/keybindings.json
 !.config/Code/User/settings.json
+
+# annoying:
+.config/systemd/user/theme-switch.timer
+.config/theme-switcher/theme.toml
+.config/wallust/wallust.toml
+.config/waybar/wallust/colors-waybar.css
+.config/waybar/config
+.config/waybar/style.css
