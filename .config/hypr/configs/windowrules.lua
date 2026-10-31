@@ -7,7 +7,7 @@ hl.window_rule({ name = "ignore-maximize", match = { class = "*" }, suppress_eve
 
 -- # To see class, title, etc, use 'hyprctl clients'
 hl.window_rule({ match = { class = "com.github.tchx84.Flatseal" }, float = true })
-hl.window_rule({ match = { class = "gnome-power-statistics" }, float = true })
+hl.window_rule({ match = { class = "org.gnome.PowerStats" }, float = true })
 hl.window_rule({ match = { class = "org.pulseaudio.pavucontrol" }, float = true })
 hl.window_rule({ match = { class = "org.pulseaudio.pavucontrol" }, size = { 800, 500 } })
 hl.window_rule({ match = { class = "org.gnome.Nautilus" }, float = true })

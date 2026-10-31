@@ -1,5 +1,10 @@
-@define-color foreground {{foreground | lighten(0.3)}};
-@define-color background {{background | lighten(0.1) | saturate(0.1)}};
+/* @define-color foreground {{foreground | lighten(0.3)}}; */
+/* @define-color background {{background | lighten(0.1) | saturate(0.1)}}; */
+/* @define-color background {{background | blend(color6) | blend(color12)}}; */
+/* @define-color background {{background }}; */
+
+@define-color foreground {{foreground | blend(color8) }};
+@define-color background {{background | blend(color6) | saturate(0.1) }};
 @define-color cursor {{cursor}};
 
 @define-color color0 {{color0}};
@@ -8,7 +13,7 @@
 @define-color color3 {{color3}};
 @define-color color4 {{color4}};
 @define-color color5 {{color5}};
-@define-color color6 {{color6}};
+@define-color color6 {{color6 | saturate(0.4) | lighten(0.3) }};
 @define-color color7 {{color7}};
 @define-color color8 {{color8}};
 @define-color color9 {{color9}};

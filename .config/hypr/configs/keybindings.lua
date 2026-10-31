@@ -5,6 +5,7 @@
 -- # See https://wiki.hyprland.org/Configuring/Keywords/
 local mainMod = "SUPER" -- # Sets "Windows" key as main modifier
 local scriptsDir = "$HOME/.config/hypr/scripts"
+local waybarScriptsDir = "$HOME/.config/waybar/scripts"
 local generalScriptsDir = "$HOME/.config/scripts"
 
 -- # Example binds, see https://wiki.hyprland.org/Configuring/Binds/ for more
@@ -22,6 +23,8 @@ hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(scriptsDir .. "/theme_switch.sh"))
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(scriptsDir .. "/wofi-wallpaper-selector.sh"))
+hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd(waybarScriptsDir .. "/switch-config.sh"))
+hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd(waybarScriptsDir .. "/switch-style.sh"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(scriptsDir .. "/change-kblayout.sh notify"))
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd(scriptsDir .. "/power/change-profile.sh"))
 

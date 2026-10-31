@@ -55,8 +55,8 @@
 		"transition-left-to-right": true
   },
 	"modules": [
-		"temperature",		
-		"cpu",	
+		"temperature",
+		"cpu",
 		"memory",
 		"disk",
 	]
@@ -64,6 +64,7 @@
 "group/laptop": {
 	"orientation": "inherit",
 	"modules": [
+		"power-profiles-daemon",
 		"backlight",
 		"battery",
 	]

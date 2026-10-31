@@ -9,16 +9,19 @@
 	"interval": 1,
 	"tooltip": true,
 	"format": "{}",
-  "return-type": "json",
-  "exec": "$HOME/.config/waybar/scripts/custom-cpu.sh"
+    "return-type": "json",
+    "exec": "$HOME/.config/waybar/scripts/custom-cpu.sh"
 },
 
 "custom/fan": {
 	"interval": 1,
 	"tooltip": true,
 	"format": "{}",
-  "return-type": "json",
-  "exec": "$HOME/.config/waybar/scripts/fan.sh"
+    "return-type": "json",
+    "exec": "$HOME/.config/waybar/scripts/fan.sh"
+},
+
+"custom/power-profiles-daemon": {
 },
 
 "custom/weather": {
