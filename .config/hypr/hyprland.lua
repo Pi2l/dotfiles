@@ -9,7 +9,7 @@ local configs = "configs"
 -- Set programs that you use
 terminal = "kitty"
 fileManager = "nautilus"
-menu = "walker"
+menu = "wofi --show drun"
 
 require(configs .. "/monitors")
 require(configs .. "/autostarts")
