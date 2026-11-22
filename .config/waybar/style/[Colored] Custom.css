@@ -10,7 +10,7 @@ window#waybar {
   font-family: 'Adwaita Sans', 'Source Code Pro', sans-serif;
   font-size: 1.2em;
   font-weight: 400;
-  border-radius: 10px;
+  /*border-radius: 10px;*/
   color: @foreground;
   background: @background;
 }
@@ -150,7 +150,8 @@ tooltip {
   margin: 5px;
 }
 #custom-power {
-  margin-right: 10px;
+  margin-right: 5px;
+  margin-top: 5px;
 }
 
 #memory {

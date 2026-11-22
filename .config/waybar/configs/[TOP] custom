@@ -22,8 +22,8 @@
     "custom/separator#line",
     "group/motherboard",
     "custom/separator#line",
-    "hyprland/workspaces#rw",
-    ],
+    "hyprland/workspaces#arabian",
+  ],
 
   "modules-center": [
     "clock#6",
