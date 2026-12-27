@@ -6,10 +6,13 @@ SYMLINK_PATH="$WAYBAR_DIR/config"
 
 OPTIONS=$(find "$CONFIGS_DIR" -maxdepth 1 -type f -printf "%f\n" | sort)
 
-SELECTED=$(echo "$OPTIONS" | wofi --show dmenu --prompt "Select Waybar Config:" --lines 15 --width 700)
+SELECTED=$(echo "$OPTIONS" | rofi -dmenu -i -no-custom -p "Select Waybar Config" -theme-str 'window { width: 700px; } listview { lines: 15; }')
 
 # Якщо користувач зробив вибір (не натиснув Esc)
 if [ -n "$SELECTED" ]; then
+    if [[ "$SELECTED" == */* ]]; then
+        exit 1
+    fi
     # Перевіряємо, чи дійсно існує вибраний файл
     if [ -f "$CONFIGS_DIR/$SELECTED" ]; then
         # Оновлюємо символічне посилання (-s - symlink, -f - force перезапис)

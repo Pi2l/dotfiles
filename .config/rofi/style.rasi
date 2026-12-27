@@ -1,0 +1,117 @@
+@import "~/.config/rofi/wallust/colors-rofi.rasi"
+
+* {
+    background-color: transparent;
+    text-color:       @foreground;
+}
+
+window {
+    location:         center;
+    anchor:           center;
+    width:            600px;
+    border-radius:    16px;
+    border:           1px solid;
+    border-color:     @saturatedbg;
+    background-color: @background;
+    padding:          0px;
+}
+
+mainbox {
+    spacing:          0px;
+    padding:          0px;
+    background-color: transparent;
+    children:         [ "inputbar", "listview" ];
+}
+
+inputbar {
+    spacing:          10px;
+    padding:          12px 16px;
+    background-color: @saturatedbg;
+    text-color:       @foreground;
+    children:         [ "prompt", "entry" ];
+}
+
+prompt {
+    background-color: transparent;
+    text-color:       @foreground;
+    vertical-align:   0.5;
+}
+
+entry {
+    background-color:  transparent;
+    text-color:        @foreground;
+    placeholder-color: @color8;
+    placeholder:       "Search...";
+    cursor:            text;
+    vertical-align:    0.5;
+}
+
+listview {
+    columns:          1;
+    lines:            8;
+    cycle:            true;
+    dynamic:          true;
+    scrollbar:        false;
+    fixed-height:     false;
+    border:           0px;
+    spacing:          4px;
+    padding:          8px;
+    background-color: transparent;
+}
+
+element {
+    spacing:          10px;
+    padding:          10px 14px;
+    border-radius:    8px;
+    border:           0px;
+    cursor:           pointer;
+    background-color: transparent;
+    text-color:       @foreground;
+}
+
+element normal.normal,
+element alternate.normal {
+    background-color: transparent;
+    text-color:       @foreground;
+}
+
+element selected.normal {
+    background-color: @saturatedbg;
+    text-color:       @foreground;
+}
+
+element normal.urgent,
+element alternate.urgent {
+    background-color: transparent;
+    text-color:       @color1;
+}
+
+element selected.urgent {
+    background-color: @color1;
+    text-color:       @background;
+}
+
+element normal.active,
+element alternate.active {
+    background-color: transparent;
+    text-color:       @color6;
+}
+
+element selected.active {
+    background-color: @saturatedbg;
+    text-color:       @color6;
+}
+
+element-icon {
+    size:             24px;
+    cursor:           inherit;
+    background-color: transparent;
+    vertical-align:   0.5;
+}
+
+element-text {
+    cursor:           inherit;
+    background-color: transparent;
+    text-color:       inherit;
+    vertical-align:   0.5;
+}

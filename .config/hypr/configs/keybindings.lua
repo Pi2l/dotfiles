@@ -22,15 +22,15 @@ hl.bind(mainMod .. " + Tab", hl.dsp.window.cycle_next())
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(scriptsDir .. "/theme_switch.sh"))
-hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(scriptsDir .. "/wofi-wallpaper-selector.sh"))
+hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(scriptsDir .. "/wallpaper-selector.sh"))
 hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd(waybarScriptsDir .. "/switch-config.sh"))
 hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd(waybarScriptsDir .. "/switch-style.sh"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(scriptsDir .. "/change-kblayout.sh notify"))
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd(scriptsDir .. "/power/change-profile.sh"))
 
 -- # Clipbord
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("cliphist list | wofi --dmenu | cliphist decode | wl-copy")) -- select from clipboard
-hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist list | wofi --dmenu | cliphist delete")) -- delete from clipboard
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd([[sh -c 'sel=$(cliphist list | rofi -dmenu -i -no-custom -p "Clipboard") && [ -n "$sel" ] && printf "%s\n" "$sel" | cliphist decode | wl-copy']])) -- select from clipboard
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd([[sh -c 'sel=$(cliphist list | rofi -dmenu -i -no-custom -p "Delete clipboard") && [ -n "$sel" ] && printf "%s\n" "$sel" | cliphist delete']])) -- delete from clipboard
 hl.bind(mainMod .. " + SHIFT + Z", hl.dsp.exec_cmd(scriptsDir .. "/toggle_clipboard.sh disable")) -- disable clipboard
 hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd(scriptsDir .. "/toggle_clipboard.sh enable")) -- enable clipboard
 
