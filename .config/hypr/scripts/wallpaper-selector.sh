@@ -13,14 +13,14 @@ mkdir -p "$CACHE_DIR"
 generate_thumbnail() {
   local src="$1"
   local dst="$2"
-  local tmp="${dst}.tmp.jpg"
+  local tmp="${dst}.tmp.$$.jpg"
 
   if ffmpeg -nostdin -loglevel error -i "$src" \
     -vf "scale=${THUMBNAIL_WIDTH}:${THUMBNAIL_HEIGHT}:force_original_aspect_ratio=increase,crop=${THUMBNAIL_WIDTH}:${THUMBNAIL_HEIGHT}" \
     -frames:v 1 -pix_fmt yuvj444p -q:v 2 "$tmp" -y 2>/dev/null && [[ -s "$tmp" ]]; then
-    mv -f "$tmp" "$dst"
+    mv -f -- "$tmp" "$dst"
   else
-    rm -f "$tmp"
+    rm -f -- "$tmp"
     return 1
   fi
 }
@@ -44,7 +44,7 @@ generate_menu() {
 
   local wallpaper_path wallpaper_name thumbnail_path
   for wallpaper_path in "${sorted[@]}"; do
-    wallpaper_name=$(basename "$wallpaper_path")
+    wallpaper_name=$(basename -- "$wallpaper_path")
     thumbnail_path="$CACHE_DIR/${wallpaper_name}.jpg"
 
     if [[ ! -s "$thumbnail_path" || "$wallpaper_path" -nt "$thumbnail_path" ]]; then

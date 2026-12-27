@@ -8,7 +8,6 @@ local configs = "configs"
 
 -- Set programs that you use
 terminal = "kitty"
--- fileManager = "notify-send \"wow\""
 fileManager = "nautilus"
 menu = "pkill -x rofi || rofi -show drun"
 

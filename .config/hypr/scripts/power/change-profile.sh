@@ -4,9 +4,14 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-PROFILE=$(printf "balanced\npower-saver\nperformance" | rofi -dmenu -i -p "Power profile" -theme-str 'listview { lines: 3; }' || true)
+PROFILE=$(printf "balanced\npower-saver\nperformance" | rofi -dmenu -i -no-custom -p "Power profile" -theme-str 'listview { lines: 3; }' || true)
 
 [ -z "$PROFILE" ] && exit 0
+
+case "$PROFILE" in
+    balanced|power-saver|performance) ;;
+    *) exit 1 ;;
+esac
 
 gdbus call --system \
     --dest net.hadess.PowerProfiles \

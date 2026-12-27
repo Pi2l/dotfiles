@@ -6,6 +6,9 @@ for _prs in "${_ps[@]}"; do
   fi
 done
 
+# Reload Hyprland so updated Lua color files (e.g., wallust borders) apply
+hyprctl reload >/dev/null 2>&1 || true
+
 # sleep 0.5
 #Restart waybar
 waybar &
