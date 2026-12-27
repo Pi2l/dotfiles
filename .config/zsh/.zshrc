@@ -17,3 +17,7 @@ eval "$(starship init zsh)"
 
 # rust
 . "$HOME/.cargo/env"
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/mewer/.local/bin:$PATH"

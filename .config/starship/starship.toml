@@ -25,7 +25,7 @@ truncation_length = 30
 style = 'bold italic purple'
 
 [git_state]
-merge = '[ MERGING]'
+merge = '\[ MERGING\]'
 
 [git_commit]
 tag_symbol = '🏷'
