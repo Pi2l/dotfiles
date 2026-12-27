@@ -1,0 +1,17 @@
+configuration {
+    modes:                  "drun,run";
+    wayland-layer:          "overlay";
+    font:                   "JetBrainsMono Nerd Font 12";
+    show-icons:             true;
+    icon-theme:             "Papirus-Dark";
+    drun-display-format:    "{name}";
+    drun-use-desktop-cache: true;
+    matching:               "fuzzy";
+    sorting-method:         "fzf";
+    case-sensitive:         false;
+    click-to-exit:          true;
+    display-drun:           "Apps";
+    display-run:            "Run";
+}
+
+@theme "~/.config/rofi/style.rasi"
