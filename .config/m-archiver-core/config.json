@@ -12,7 +12,26 @@
       "archive_format": "tar.gz",
       "older_than_days": 30,
       "exclude_patterns": ["*.tmp", ".keep"],
-      "delete_after_archiving": true
+      "delete_after_archiving": true,
+      "schedule": {
+        "type": "monthly",
+        "day_of_month": 31,
+        "time": "23:00"
+      }
+    },
+    {
+      "name": "Cleanup files in ~/Downloads/tmp",
+      "source_dir": "/home/mewer/Downloads/tmp",
+      "archive_dir": "/home/mewer/Downloads/tmp-archive",
+      "archive_format": "tar.gz",
+      "older_than_days": 30,
+      "exclude_patterns": ["tmp-archive"],
+      "delete_after_archiving": true,
+      "schedule": {
+        "type": "monthly",
+        "day_of_month": 31,
+        "time": "23:00"
+      }
     }
   ]
 }
