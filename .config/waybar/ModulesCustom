@@ -118,7 +118,7 @@
 
 "custom/menu": {
 	"format": "",
-	"on-click": "pkill rofi || rofi -show drun",
+	"on-click": "pkill -x rofi || rofi -show drun",
 	"on-click-middle": "$HOME/.config/hypr/scripts/wallpaper-selector.sh",
 	"on-click-right": "$HOME/.config/hypr/scripts/WaybarLayout.sh",
 	"tooltip": true,

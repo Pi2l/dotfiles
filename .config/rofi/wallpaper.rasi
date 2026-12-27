@@ -8,7 +8,7 @@
 window {
     location:         center;
     anchor:           center;
-    width:            1080px;
+    width:            1096px;
     border-radius:    16px;
     border:           1px solid;
     border-color:     @saturatedbg;

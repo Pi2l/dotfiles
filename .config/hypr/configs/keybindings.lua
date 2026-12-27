@@ -29,8 +29,8 @@ hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(scriptsDir .. "/change-kblayout.s
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd(scriptsDir .. "/power/change-profile.sh"))
 
 -- # Clipbord
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd([[sh -c 'sel=$(cliphist list | rofi -dmenu -i -p "Clipboard") && [ -n "$sel" ] && printf "%s\n" "$sel" | cliphist decode | wl-copy']])) -- select from clipboard
-hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd([[sh -c 'sel=$(cliphist list | rofi -dmenu -i -p "Delete clipboard") && [ -n "$sel" ] && printf "%s\n" "$sel" | cliphist delete']])) -- delete from clipboard
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd([[sh -c 'sel=$(cliphist list | rofi -dmenu -i -no-custom -p "Clipboard") && [ -n "$sel" ] && printf "%s\n" "$sel" | cliphist decode | wl-copy']])) -- select from clipboard
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd([[sh -c 'sel=$(cliphist list | rofi -dmenu -i -no-custom -p "Delete clipboard") && [ -n "$sel" ] && printf "%s\n" "$sel" | cliphist delete']])) -- delete from clipboard
 hl.bind(mainMod .. " + SHIFT + Z", hl.dsp.exec_cmd(scriptsDir .. "/toggle_clipboard.sh disable")) -- disable clipboard
 hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd(scriptsDir .. "/toggle_clipboard.sh enable")) -- enable clipboard
 

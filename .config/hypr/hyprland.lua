@@ -10,7 +10,7 @@ local configs = "configs"
 terminal = "kitty"
 -- fileManager = "notify-send \"wow\""
 fileManager = "nautilus"
-menu = "pkill rofi || rofi -show drun"
+menu = "pkill -x rofi || rofi -show drun"
 
 require(configs .. "/monitors")
 require(configs .. "/autostarts")

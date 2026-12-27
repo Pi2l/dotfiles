@@ -57,22 +57,36 @@ generate_menu() {
   done
 }
 
+resolve_selection() {
+  local sel="$1"
+  if [[ -z "$sel" || "$sel" == */* ]]; then
+    return 1
+  fi
+  local candidate="$WALLPAPER_DIR/$sel"
+  if [[ -L "$candidate" || ! -f "$candidate" ]]; then
+    return 1
+  fi
+  printf '%s\n' "$candidate"
+}
+
 if [[ "${1:-}" == "--generate-menu" ]]; then
   generate_menu
   exit 0
 fi
 
+if [[ "${1:-}" == "--validate-selection" ]]; then
+  resolve_selection "${2:-}" >/dev/null
+  exit $?
+fi
+
 selected=$(
-  generate_menu | rofi -dmenu -i -show-icons \
+  generate_menu | rofi -dmenu -i -no-custom -show-icons \
     -p "Wallpaper" \
     -theme "$HOME/.config/rofi/wallpaper.rasi" || true
 )
 
 if [[ -n "$selected" ]]; then
-  original_path="$WALLPAPER_DIR/$selected"
-  if [[ ! -f "$original_path" ]]; then
-    exit 1
-  fi
+  original_path=$(resolve_selection "$selected") || exit 1
 
   "$SCRIPTS_DIR/change-wallpaper.sh" load "$original_path"
   "$SCRIPTS_DIR/change-wallpaper.sh" unload-unused
