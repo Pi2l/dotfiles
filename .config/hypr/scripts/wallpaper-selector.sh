@@ -89,7 +89,7 @@ if [[ -n "$selected" ]]; then
   original_path=$(resolve_selection "$selected") || exit 1
 
   "$SCRIPTS_DIR/change-wallpaper.sh" load "$original_path"
-  "$SCRIPTS_DIR/change-wallpaper.sh" unload-unused
+  "$SCRIPTS_DIR/change-wallpaper.sh" unload-unused >/dev/null 2>&1 || true
 
   wallust run "$HOME/.local/share/walls/default" -u
   "$SCRIPTS_DIR/refresh.sh"
