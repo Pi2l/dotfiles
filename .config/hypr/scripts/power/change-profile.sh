@@ -4,7 +4,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-PROFILE=$(printf "balanced\npower-saver\nperformance" | wofi --dmenu -p "Power profile")
+PROFILE=$(printf "balanced\npower-saver\nperformance" | rofi -dmenu -i -p "Power profile" -theme-str 'listview { lines: 3; }' || true)
 
 [ -z "$PROFILE" ] && exit 0
 

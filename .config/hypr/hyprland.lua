@@ -8,8 +8,9 @@ local configs = "configs"
 
 -- Set programs that you use
 terminal = "kitty"
+-- fileManager = "notify-send \"wow\""
 fileManager = "nautilus"
-menu = "wofi --show drun"
+menu = "pkill rofi || rofi -show drun"
 
 require(configs .. "/monitors")
 require(configs .. "/autostarts")
