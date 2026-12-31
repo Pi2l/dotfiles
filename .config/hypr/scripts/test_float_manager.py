@@ -52,6 +52,7 @@ class TestFloatManager(unittest.TestCase):
 
     def test_parse_special_float_ws(self):
         self.assertEqual(fm.parse_special_float_ws("special:float-2"), 2)
+        self.assertIsNone(fm.parse_special_float_ws("special:float-0"))
         self.assertIsNone(fm.parse_special_float_ws("special:magic"))
         self.assertIsNone(fm.parse_special_float_ws("2"))
 
@@ -171,18 +172,21 @@ class TestFloatManager(unittest.TestCase):
             # Simulate hyprctl --batch taking 0.20s
             now[0] += 0.20
 
-        # Partial failure (monitors=None) must not dispatch
+        # Partial failure (monitors=None) must not dispatch during special:float restore
         fm.handle_activewindow_event(
-            "1",
+            "2",
             guard=guard,
             clock=fake_clock,
-            fetch_clients=lambda: [make_client("0x1", ws_id=2, ws_name="2", floating=False)],
+            fetch_clients=lambda: [
+                make_client("0x2", ws_id=-98, ws_name="special:float-2", floating=True)
+            ],
             fetch_monitors=lambda: None,
             dispatch_batch=fake_batch,
         )
         self.assertEqual(dispatched, [])
 
-        # Normal dispatch must arm guard AFTER fake_batch returns (t=10.20 -> until 10.45)
+        # Normal tiled focus must NOT call fetch_monitors and must arm guard AFTER batch
+        monitor_calls = []
         clients = [
             make_client("0x1", ws_id=2, ws_name="2", floating=False),
             make_client("0x2", ws_id=2, ws_name="2", floating=True),
@@ -192,13 +196,93 @@ class TestFloatManager(unittest.TestCase):
             guard=guard,
             clock=fake_clock,
             fetch_clients=lambda: clients,
-            fetch_monitors=lambda: [make_monitor(active_ws=2)],
+            fetch_monitors=lambda: monitor_calls.append(1) or [make_monitor(active_ws=2)],
             dispatch_batch=fake_batch,
         )
+        self.assertEqual(monitor_calls, [])
         self.assertEqual(len(dispatched), 1)
         # At t=10.30 (0.10s after batch finished, 0.30s after start), guard must still ignore
         self.assertTrue(guard.should_ignore(10.30))
         self.assertFalse(guard.should_ignore(10.46))
+
+    def test_multimonitor_restore_requeries_post_move_cursor_coords(self):
+        guard = fm.SuppressionGuard(cooldown_sec=0.25)
+        dispatched = []
+        client_calls = [0]
+
+        def fetch_clients():
+            client_calls[0] += 1
+            if client_calls[0] == 1:
+                # Pre-move: temporarily positioned on Monitor A (x=100)
+                return [
+                    make_client(
+                        "0x2",
+                        ws_id=-98,
+                        ws_name="special:float-2",
+                        floating=True,
+                        at=(100, 100),
+                        size=(800, 600),
+                    )
+                ]
+            # Post-move: back on Monitor B (x=2000)
+            return [
+                make_client(
+                    "0x2",
+                    ws_id=2,
+                    ws_name="2",
+                    floating=True,
+                    at=(2000, 200),
+                    size=(800, 600),
+                )
+            ]
+
+        monitors = [
+            make_monitor(active_ws=1, special_name="special:float-2"),
+            make_monitor(active_ws=2, special_name=""),
+        ]
+        fm.handle_activewindow_event(
+            "2",
+            guard=guard,
+            clock=lambda: 10.0,
+            fetch_clients=fetch_clients,
+            fetch_monitors=lambda: monitors,
+            dispatch_batch=lambda actions: dispatched.append(actions),
+        )
+        self.assertEqual(
+            dispatched,
+            [
+                [
+                    "dispatch togglespecialworkspace float-2",
+                    "dispatch movetoworkspacesilent 2,address:0x2",
+                    "dispatch focuswindow address:0x2",
+                    "dispatch alterzorder top,address:0x2",
+                ],
+                ["dispatch movecursor 2400 500"],
+            ],
+        )
+
+    def test_connect_event_socket_retries_and_raises_on_persistent_failure(self):
+        sleeps = []
+        with self.assertRaises(OSError):
+            fm.connect_event_socket(
+                "/nonexistent/hypr/.socket2.sock",
+                retries=3,
+                delay=0.05,
+                sleep_fn=sleeps.append,
+            )
+        self.assertEqual(sleeps, [0.05, 0.05])
+
+    def test_run_batch_logs_nonzero_returncode(self):
+        fake_proc = subprocess.CompletedProcess(
+            args=["hyprctl"], returncode=1, stdout="", stderr="invalid dispatcher\n"
+        )
+        with mock.patch.object(subprocess, "run", return_value=fake_proc):
+            with mock.patch("sys.stderr") as fake_stderr:
+                fm.run_batch(["dispatch bogus"])
+                written = "".join(
+                    call.args[0] for call in fake_stderr.write.call_args_list
+                )
+                self.assertIn("invalid dispatcher", written)
 
     def test_acquire_lock_does_not_clobber_active_pid(self):
         with tempfile.TemporaryDirectory() as tmpdir:

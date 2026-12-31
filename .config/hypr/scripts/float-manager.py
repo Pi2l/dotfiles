@@ -45,20 +45,49 @@ class SuppressionGuard:
         self._until = now + self.cooldown_sec
 
 
+def _is_number(val: Any) -> bool:
+    return isinstance(val, (int, float)) and not isinstance(val, bool)
+
+
+def find_client(
+    focused_addr: str, clients: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    norm_focused = normalize_addr(focused_addr)
+    if not norm_focused:
+        return None
+    for client in clients:
+        if normalize_addr(str(client.get("address", ""))) == norm_focused:
+            return client
+    return None
+
+
+def cursor_center_action(client: dict[str, Any]) -> str | None:
+    at = client.get("at")
+    size = client.get("size")
+    if (
+        isinstance(at, list)
+        and isinstance(size, list)
+        and len(at) == 2
+        and len(size) == 2
+        and all(_is_number(v) for v in (*at, *size))
+        and size[0] > 0
+        and size[1] > 0
+    ):
+        cx = int(at[0]) + int(size[0]) // 2
+        cy = int(at[1]) + int(size[1]) // 2
+        return f"dispatch movecursor {cx} {cy}"
+    return None
+
+
 def plan_actions(
     focused_addr: str,
     clients: list[dict[str, Any]],
     monitors: list[dict[str, Any]],
+    *,
+    include_cursor: bool = True,
 ) -> list[str]:
     norm_focused = normalize_addr(focused_addr)
-    if not norm_focused:
-        return []
-
-    focused: dict[str, Any] | None = None
-    for client in clients:
-        if normalize_addr(str(client.get("address", ""))) == norm_focused:
-            focused = client
-            break
+    focused = find_client(norm_focused, clients)
     if focused is None:
         return []
 
@@ -97,19 +126,10 @@ def plan_actions(
         actions.append(f"dispatch focuswindow address:{norm_focused}")
         actions.append(f"dispatch alterzorder top,address:{norm_focused}")
 
-        at = focused.get("at")
-        size = focused.get("size")
-        if (
-            isinstance(at, list)
-            and isinstance(size, list)
-            and len(at) == 2
-            and len(size) == 2
-            and size[0] > 0
-            and size[1] > 0
-        ):
-            cx = int(at[0]) + int(size[0]) // 2
-            cy = int(at[1]) + int(size[1]) // 2
-            actions.append(f"dispatch movecursor {cx} {cy}")
+        if include_cursor:
+            cursor_cmd = cursor_center_action(focused)
+            if cursor_cmd:
+                actions.append(cursor_cmd)
 
         return actions
 
@@ -163,7 +183,7 @@ def run_batch(actions: list[str]) -> None:
     if not actions:
         return
     try:
-        subprocess.run(
+        proc = subprocess.run(
             ["hyprctl", "--batch", "; ".join(actions)],
             capture_output=True,
             text=True,
@@ -172,6 +192,10 @@ def run_batch(actions: list[str]) -> None:
         )
     except (subprocess.SubprocessError, OSError) as exc:
         print(f"float-manager: hyprctl --batch failed: {exc}", file=sys.stderr)
+        return
+    if proc.returncode != 0:
+        detail = proc.stderr.strip() or proc.stdout.strip() or f"exit {proc.returncode}"
+        print(f"float-manager: hyprctl --batch error: {detail}", file=sys.stderr)
 
 
 def handle_activewindow_event(
@@ -186,13 +210,62 @@ def handle_activewindow_event(
     if not raw_addr or guard.should_ignore(clock()):
         return
     clients = fetch_clients()
-    monitors = fetch_monitors()
-    if clients is None or monitors is None:
+    if clients is None:
         return
-    actions = plan_actions(raw_addr, clients, monitors)
-    if actions:
-        dispatch_batch(actions)
-        guard.arm(clock())
+    focused = find_client(raw_addr, clients)
+    if focused is None:
+        return
+
+    ws_name = str((focused.get("workspace") or {}).get("name", ""))
+    is_special_restore = parse_special_float_ws(ws_name) is not None
+
+    monitors: list[dict[str, Any]] = []
+    if is_special_restore:
+        fetched_monitors = fetch_monitors()
+        if fetched_monitors is None:
+            return
+        monitors = fetched_monitors
+
+    defer_cursor = is_special_restore and len(monitors) > 1
+    actions = plan_actions(
+        raw_addr, clients, monitors, include_cursor=not defer_cursor
+    )
+    if not actions:
+        return
+
+    dispatch_batch(actions)
+    if defer_cursor:
+        refreshed = fetch_clients()
+        if refreshed is not None:
+            updated = find_client(raw_addr, refreshed)
+            if updated is not None:
+                cursor_cmd = cursor_center_action(updated)
+                if cursor_cmd:
+                    dispatch_batch([cursor_cmd])
+    guard.arm(clock())
+
+
+def connect_event_socket(
+    sock_path: str,
+    *,
+    retries: int = 10,
+    delay: float = 0.2,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> socket.socket:
+    attempts = max(1, retries)
+    last_err: OSError | None = None
+    for attempt in range(attempts):
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            sock.connect(sock_path)
+            return sock
+        except OSError as exc:
+            sock.close()
+            last_err = exc
+            if attempt + 1 < attempts:
+                sleep_fn(delay)
+    assert last_err is not None
+    raise last_err
 
 
 def iter_activewindow_events(
@@ -279,12 +352,22 @@ def main() -> int:
     guard = SuppressionGuard(cooldown_sec=0.25)
 
     try:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-            sock.connect(sock_path)
-            for raw_addr in iter_activewindow_events(sock, lambda: running):
-                handle_activewindow_event(raw_addr, guard=guard)
-    except OSError:
-        return 0
+        try:
+            sock = connect_event_socket(sock_path)
+        except OSError as exc:
+            print(
+                f"float-manager: failed to connect to {sock_path}: {exc}",
+                file=sys.stderr,
+            )
+            return 1
+
+        with sock:
+            try:
+                for raw_addr in iter_activewindow_events(sock, lambda: running):
+                    handle_activewindow_event(raw_addr, guard=guard)
+            except OSError as exc:
+                if running:
+                    print(f"float-manager: socket read error: {exc}", file=sys.stderr)
     finally:
         release_lock(lock_file)
 

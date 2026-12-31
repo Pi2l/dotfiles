@@ -1,8 +1,9 @@
-cd ~/.dotfiles/.config/
+cd ~/dotfiles/.config/
 stow -vRt ~/.config/wallust wallust
 # Or symlink individual config directories:
 # ln -s ~/dotfiles/.config/swaync ~/.config/swaync
 # ln -s ~/dotfiles/.config/hyprshell ~/.config/hyprshell
+# Note: after standalone `wallust run`, run `touch ~/.config/hyprshell/styles.css` or `hyprctl reload` to refresh hyprshell colors.
 
 # Deps
 ## pacman:

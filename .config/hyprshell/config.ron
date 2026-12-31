@@ -21,7 +21,7 @@
                     actions: None,
                 ),
             ),
-            key: "tab",
+            key: "Tab",
             top_offset: 120,
             modifier: "super",
             filter_by: [],
