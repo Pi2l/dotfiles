@@ -52,3 +52,6 @@ wlogout.target = '~/.config/wlogout/wallust/colors-wlogout.css'
 
 swaync.template = 'colors-swaync.css'
 swaync.target = '~/.config/swaync/wallust/colors-swaync.css'
+
+hyprshell.template = 'colors-hyprshell.css'
+hyprshell.target = '~/.config/hyprshell/wallust/colors-hyprshell.css'

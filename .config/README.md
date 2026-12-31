@@ -1,5 +1,8 @@
 cd ~/.dotfiles/.config/
 stow -vRt ~/.config/wallust wallust
+# Or symlink individual config directories:
+# ln -s ~/dotfiles/.config/swaync ~/.config/swaync
+# ln -s ~/dotfiles/.config/hyprshell ~/.config/hyprshell
 
 # Deps
 ## pacman:
@@ -9,7 +12,7 @@ sudo pacman -S waybar hypridle hyprlock xdg-desktop-portal-hyprland btop hyprsun
 
 ## AUR
 ```
-yay -S wlogout wallust pwvucontrol hyprland-per-window-layout
+yay -S wlogout wallust pwvucontrol hyprland-per-window-layout hyprshell-bin
 ```
 
 ## Fonts
