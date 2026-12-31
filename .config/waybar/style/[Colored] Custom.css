@@ -159,6 +159,18 @@ tooltip {
   background-color: @green;
 }
 
+#mpris {
+  margin: 4px;
+  padding: 0 8px;
+  border-radius: 5px;
+  color: @text;
+  background-color: @surface0;
+}
+
+#mpris.paused {
+  color: @subtext0;
+}
+
 #custom-fan {
 
 }

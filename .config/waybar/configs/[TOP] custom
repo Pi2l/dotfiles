@@ -30,6 +30,7 @@
     ],
 
   "modules-right": [
+    // "mpris",
     "custom/swaync",
     "custom/separator#line",
     "tray",
