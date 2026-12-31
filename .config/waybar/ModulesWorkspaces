@@ -47,6 +47,31 @@
 		"10": "X",
 	},
 },
+// ARABIAN Numerals style
+"hyprland/workspaces#arabian": {
+	"active-only": false,
+	"all-outputs": true,
+	"format": "{icon}",
+	"show-special": false,
+	"on-click": "activate",
+	"on-scroll-up": "hyprctl eval 'hl.dispatch(hl.dsp.focus({ workspace = \"e-1\" }))'",
+	"on-scroll-down": "hyprctl eval 'hl.dispatch(hl.dsp.focus({ workspace = \"e+1\" }))'",
+    "persistent-workspaces": {
+      "*": 3
+	},
+	"format-icons": {
+		"1": "1",
+		"2": "2",
+		"3": "3",
+		"4": "4",
+		"5": "5",
+		"6": "6",
+		"7": "7",
+		"8": "8",
+		"9": "9",
+		"10": "10",
+	},
+},
 // PACMAN Style
 "hyprland/workspaces#pacman": {
 	"active-only": false,
@@ -126,8 +151,8 @@
 	"all-outputs": true,
 	"sort-by-number": true,
 	"format-icons": {
-		"1": " ",
-		"2": " ",
+		"1": " ",
+		"2": " ",
 		"3": " ",
 		"4": " ",
 		"5": " ",
@@ -185,5 +210,23 @@
 		"class<vlc>": "󰕼 "
 		}
 	},
-
+  // GNOME Style (Minimalist)
+  "hyprland/workspaces#gnome": {
+      "active-only": false,
+      "all-outputs": true,
+      "format": "{icon}",
+      "show-special": false,
+      "on-click": "activate",
+      "on-scroll-up": "hyprctl eval 'hl.dispatch(hl.dsp.focus({ workspace = \"e-1\" }))'",
+      "on-scroll-down": "hyprctl eval 'hl.dispatch(hl.dsp.focus({ workspace = \"e+1\" }))'",
+      "persistent-workspaces": {
+          "*": 4
+      },
+      "format-icons": {
+          "active": "",
+          "default": "",
+          "empty": "",
+          "urgent": ""
+      }
+  },
 }
