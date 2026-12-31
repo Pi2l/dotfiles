@@ -164,7 +164,15 @@ blankwindow {
 
 .notification-row .notification-background .notification .notification-action > button {
   border-radius: var(--border-radius);
+  border: var(--border);
+  background: rgba(var(--noti-bg), var(--noti-bg-alpha));
   color: var(--text-color);
+  padding: 4px 10px;
+  transition: var(--hover-transition);
+}
+
+.notification-row .notification-background .notification .notification-action > button:hover {
+  background: var(--noti-bg-hover);
 }
 
 .notification-group {
@@ -308,7 +316,9 @@ blankwindow {
 
 .widget-dnd switch slider {
   border-radius: 999px;
-  background: var(--text-color);
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 /* MPRIS widget */
@@ -332,6 +342,7 @@ blankwindow {
 .widget-mpris .widget-mpris-player .mpris-overlay {
   padding: 12px;
   background-color: var(--mpris-album-art-overlay);
+  color: #ffffff;
 }
 
 .widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-album-art {
@@ -369,7 +380,7 @@ blankwindow {
   margin: 4px 8px;
 }
 
-.widget-volume label,
+.widget-volume > box > label,
 .widget-backlight label {
   font-size: 1.25rem;
   min-width: 28px;
@@ -397,8 +408,9 @@ blankwindow {
   min-height: 16px;
   margin: -4px 0;
   border-radius: 999px;
-  background: var(--text-color);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .widget-volume > box > button {
@@ -438,5 +450,14 @@ blankwindow {
 
 .widget-inhibitors > button {
   margin-left: 8px;
+  padding: 4px 12px;
   border-radius: var(--border-radius);
+  border: var(--border);
+  background: rgba(var(--noti-bg), var(--noti-bg-alpha));
+  color: var(--text-color);
+  transition: var(--hover-transition);
+}
+
+.widget-inhibitors > button:hover {
+  background: var(--noti-bg-hover);
 }

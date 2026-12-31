@@ -256,6 +256,8 @@
 	"tooltip-format": "{player} ({status}): {dynamic}",
 	"dynamic-order": ["title", "artist"],
 	"dynamic-len": 28,
+	"title-len": 24,
+	"artist-len": 16,
 	"on-click": "playerctl play-pause",
 	"on-click-middle": "playerctl previous",
 	"on-click-right": "playerctl next",
