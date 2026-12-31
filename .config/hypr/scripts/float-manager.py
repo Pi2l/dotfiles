@@ -7,12 +7,13 @@ import fcntl
 import json
 import os
 import re
+import selectors
 import signal
 import socket
 import subprocess
 import sys
 import time
-from typing import Any
+from typing import Any, Callable, Iterator, TextIO
 
 SPECIAL_FLOAT_RE = re.compile(r"^special:float-(\d+)$")
 
@@ -70,14 +71,21 @@ def plan_actions(
     if origin_ws is not None:
         special_short = f"float-{origin_ws}"
         special_full = f"special:{special_short}"
-        actions = [f"dispatch movetoworkspacesilent {origin_ws},address:{norm_focused}"]
+        actions: list[str] = []
 
+        # Close the special workspace BEFORE moving the window out so Hyprland's
+        # default close_special_on_empty=true does not cause togglespecialworkspace
+        # to re-open an empty special overlay.
         special_open = any(
             (mon.get("specialWorkspace") or {}).get("name") == special_full
             for mon in monitors
         )
         if special_open:
             actions.append(f"dispatch togglespecialworkspace {special_short}")
+
+        actions.append(
+            f"dispatch movetoworkspacesilent {origin_ws},address:{norm_focused}"
+        )
 
         ws_active = any(
             (mon.get("activeWorkspace") or {}).get("id") == origin_ws
@@ -130,33 +138,115 @@ def plan_actions(
     return actions
 
 
-def hyprctl_json(cmd: str) -> list[dict[str, Any]]:
-    proc = subprocess.run(
-        ["hyprctl", cmd, "-j"],
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=2.0,
-    )
+def hyprctl_json(cmd: str) -> list[dict[str, Any]] | None:
+    try:
+        proc = subprocess.run(
+            ["hyprctl", cmd, "-j"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=2.0,
+        )
+    except (subprocess.SubprocessError, OSError) as exc:
+        print(f"float-manager: hyprctl {cmd} failed: {exc}", file=sys.stderr)
+        return None
     if proc.returncode != 0 or not proc.stdout.strip():
-        return []
+        return None
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError:
-        return []
-    return data if isinstance(data, list) else []
+        return None
+    return data if isinstance(data, list) else None
 
 
 def run_batch(actions: list[str]) -> None:
     if not actions:
         return
-    subprocess.run(
-        ["hyprctl", "--batch", "; ".join(actions)],
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=2.0,
-    )
+    try:
+        subprocess.run(
+            ["hyprctl", "--batch", "; ".join(actions)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=2.0,
+        )
+    except (subprocess.SubprocessError, OSError) as exc:
+        print(f"float-manager: hyprctl --batch failed: {exc}", file=sys.stderr)
+
+
+def handle_activewindow_event(
+    raw_addr: str,
+    *,
+    guard: SuppressionGuard,
+    clock: Callable[[], float] = time.monotonic,
+    fetch_clients: Callable[[], list[dict[str, Any]] | None] = lambda: hyprctl_json("clients"),
+    fetch_monitors: Callable[[], list[dict[str, Any]] | None] = lambda: hyprctl_json("monitors"),
+    dispatch_batch: Callable[[list[str]], None] = run_batch,
+) -> None:
+    if not raw_addr or guard.should_ignore(clock()):
+        return
+    clients = fetch_clients()
+    monitors = fetch_monitors()
+    if clients is None or monitors is None:
+        return
+    actions = plan_actions(raw_addr, clients, monitors)
+    if actions:
+        dispatch_batch(actions)
+        guard.arm(clock())
+
+
+def iter_activewindow_events(
+    sock: socket.socket,
+    is_running: Callable[[], bool],
+    *,
+    timeout: float = 1.0,
+) -> Iterator[str]:
+    buf = bytearray()
+    with selectors.DefaultSelector() as sel:
+        sel.register(sock, selectors.EVENT_READ)
+        while is_running():
+            events = sel.select(timeout=timeout)
+            if not events:
+                continue
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            buf.extend(chunk)
+            while True:
+                nl = buf.find(b"\n")
+                if nl == -1:
+                    break
+                raw_line = bytes(buf[:nl])
+                del buf[: nl + 1]
+                line = raw_line.decode("utf-8", errors="replace").strip()
+                if not line.startswith("activewindowv2>>"):
+                    continue
+                addr = line.split(">>", 1)[1].strip()
+                if addr:
+                    yield addr
+
+
+def acquire_lock(lock_path: str) -> TextIO | None:
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        return None
+    lock_file = os.fdopen(fd, "r+")
+    lock_file.seek(0)
+    lock_file.truncate()
+    lock_file.write(f"{os.getpid()}\n")
+    lock_file.flush()
+    return lock_file
+
+
+def release_lock(lock_file: TextIO) -> None:
+    try:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+        lock_file.close()
+    except OSError:
+        pass
 
 
 def main() -> int:
@@ -166,18 +256,17 @@ def main() -> int:
         print("Hyprland environment variables not set.", file=sys.stderr)
         return 1
 
-    lock_path = f"/tmp/hypr-float-manager-{sig}.lock"
-    lock_file = open(lock_path, "w")
-    try:
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
+    hypr_dir = os.path.join(runtime_dir, "hypr", sig)
+    lock_path = (
+        os.path.join(hypr_dir, "float-manager.lock")
+        if os.path.isdir(hypr_dir)
+        else os.path.join(runtime_dir, f"hypr-float-manager-{sig}.lock")
+    )
+    lock_file = acquire_lock(lock_path)
+    if lock_file is None:
         return 0
-    lock_file.seek(0)
-    lock_file.truncate()
-    lock_file.write(f"{os.getpid()}\n")
-    lock_file.flush()
 
-    sock_path = os.path.join(runtime_dir, "hypr", sig, ".socket2.sock")
+    sock_path = os.path.join(hypr_dir, ".socket2.sock")
     running = True
 
     def _stop(_signum: int, _frame: Any) -> None:
@@ -192,37 +281,12 @@ def main() -> int:
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
             sock.connect(sock_path)
-            sock.settimeout(1.0)
-            stream = sock.makefile("r", encoding="utf-8", errors="replace")
-            while running:
-                try:
-                    line = stream.readline()
-                except TimeoutError:
-                    continue
-                if not line:
-                    break
-                if not line.startswith("activewindowv2>>"):
-                    continue
-                now = time.monotonic()
-                if guard.should_ignore(now):
-                    continue
-                raw_addr = line.split(">>", 1)[1].strip()
-                if not raw_addr:
-                    continue
-                clients = hyprctl_json("clients")
-                monitors = hyprctl_json("monitors")
-                actions = plan_actions(raw_addr, clients, monitors)
-                if actions:
-                    guard.arm(time.monotonic())
-                    run_batch(actions)
+            for raw_addr in iter_activewindow_events(sock, lambda: running):
+                handle_activewindow_event(raw_addr, guard=guard)
     except OSError:
         return 0
     finally:
-        try:
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
-            lock_file.close()
-        except OSError:
-            pass
+        release_lock(lock_file)
 
     return 0
 

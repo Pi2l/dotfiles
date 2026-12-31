@@ -1,6 +1,13 @@
 import importlib.util
+import os
 from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import threading
+import time
 import unittest
+from unittest import mock
 
 SCRIPT_PATH = Path(__file__).with_name("float-manager.py")
 spec = importlib.util.spec_from_file_location("float_manager", SCRIPT_PATH)
@@ -68,7 +75,7 @@ class TestFloatManager(unittest.TestCase):
         self.assertEqual(fm.plan_actions("", clients, [make_monitor()]), [])
         self.assertEqual(fm.plan_actions("1", clients, [make_monitor()]), [])
 
-    def test_restore_from_special_float_ws_closes_special_and_warps_cursor(self):
+    def test_restore_from_special_float_ws_closes_special_before_moving_and_warps_cursor(self):
         clients = [
             make_client(
                 "0x2",
@@ -84,8 +91,8 @@ class TestFloatManager(unittest.TestCase):
         self.assertEqual(
             actions,
             [
-                "dispatch movetoworkspacesilent 2,address:0x2",
                 "dispatch togglespecialworkspace float-2",
+                "dispatch movetoworkspacesilent 2,address:0x2",
                 "dispatch workspace 2",
                 "dispatch focuswindow address:0x2",
                 "dispatch alterzorder top,address:0x2",
@@ -125,6 +132,91 @@ class TestFloatManager(unittest.TestCase):
         guard.arm(10.0)
         self.assertTrue(guard.should_ignore(10.1))
         self.assertFalse(guard.should_ignore(10.3))
+
+    def test_socket_reader_survives_idle_timeout_and_chunked_lines(self):
+        reader, writer = socket.socketpair()
+        try:
+            def producer():
+                # Sleep longer than select timeout to guarantee an idle timeout occurs
+                time.sleep(0.08)
+                writer.sendall(b"activewin")
+                time.sleep(0.02)
+                writer.sendall(b"dowv2>>55a1\nother>>ignored\nactivewindowv2>>\n")
+                writer.close()
+
+            thread = threading.Thread(target=producer)
+            thread.start()
+            events = list(fm.iter_activewindow_events(reader, lambda: True, timeout=0.03))
+            thread.join(timeout=2.0)
+            self.assertEqual(events, ["55a1"])
+        finally:
+            reader.close()
+
+    def test_hyprctl_json_handles_timeout_expired_and_returns_none(self):
+        with mock.patch.object(
+            subprocess, "run", side_effect=subprocess.TimeoutExpired("hyprctl", 2.0)
+        ):
+            self.assertIsNone(fm.hyprctl_json("clients"))
+
+    def test_handle_event_arms_guard_after_batch_and_skips_on_none_query(self):
+        now = [10.0]
+        guard = fm.SuppressionGuard(cooldown_sec=0.25)
+        dispatched = []
+
+        def fake_clock():
+            return now[0]
+
+        def fake_batch(actions):
+            dispatched.append(actions)
+            # Simulate hyprctl --batch taking 0.20s
+            now[0] += 0.20
+
+        # Partial failure (monitors=None) must not dispatch
+        fm.handle_activewindow_event(
+            "1",
+            guard=guard,
+            clock=fake_clock,
+            fetch_clients=lambda: [make_client("0x1", ws_id=2, ws_name="2", floating=False)],
+            fetch_monitors=lambda: None,
+            dispatch_batch=fake_batch,
+        )
+        self.assertEqual(dispatched, [])
+
+        # Normal dispatch must arm guard AFTER fake_batch returns (t=10.20 -> until 10.45)
+        clients = [
+            make_client("0x1", ws_id=2, ws_name="2", floating=False),
+            make_client("0x2", ws_id=2, ws_name="2", floating=True),
+        ]
+        fm.handle_activewindow_event(
+            "1",
+            guard=guard,
+            clock=fake_clock,
+            fetch_clients=lambda: clients,
+            fetch_monitors=lambda: [make_monitor(active_ws=2)],
+            dispatch_batch=fake_batch,
+        )
+        self.assertEqual(len(dispatched), 1)
+        # At t=10.30 (0.10s after batch finished, 0.30s after start), guard must still ignore
+        self.assertTrue(guard.should_ignore(10.30))
+        self.assertFalse(guard.should_ignore(10.46))
+
+    def test_acquire_lock_does_not_clobber_active_pid(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = os.path.join(tmpdir, "float-manager.lock")
+            first = fm.acquire_lock(lock_path)
+            self.assertIsNotNone(first)
+            try:
+                expected_pid = f"{os.getpid()}\n"
+                with open(lock_path) as f:
+                    self.assertEqual(f.read(), expected_pid)
+
+                # Second acquire must fail without truncating the running PID
+                second = fm.acquire_lock(lock_path)
+                self.assertIsNone(second)
+                with open(lock_path) as f:
+                    self.assertEqual(f.read(), expected_pid)
+            finally:
+                fm.release_lock(first)
 
 
 if __name__ == "__main__":

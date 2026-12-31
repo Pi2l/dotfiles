@@ -28,6 +28,6 @@ hl.on("hyprland.shutdown", function()
   -- you might also want to kill troublesome/crashing non-systemd background services here:
   -- os.execute("pkill wallpaperthing; systemctl --user stop hyprland-session.target && sleep 0.1")
 
-  os.execute("pkill -f float-manager.py || true")
+  os.execute("pkill -f '[f]loat-manager\\.py' || true")
   os.execute("kill -9 \"$(cat /tmp/.hyprland-systemd-inhibit)\"")
 end)
