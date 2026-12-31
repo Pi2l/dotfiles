@@ -11,6 +11,8 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("wl-paste")
   hl.exec_cmd("dbus-update-activation-environment")
   hl.exec_cmd("swayosd-server")
+  hl.exec_cmd("hyprshell run")
+  hl.exec_cmd("$HOME/.config/hypr/scripts/float-manager.py")
   hl.exec_cmd("systemctl --user start hyprland-session.target")
 
   -- # Power button
@@ -26,5 +28,6 @@ hl.on("hyprland.shutdown", function()
   -- you might also want to kill troublesome/crashing non-systemd background services here:
   -- os.execute("pkill wallpaperthing; systemctl --user stop hyprland-session.target && sleep 0.1")
 
+  os.execute("pkill -f '[f]loat-manager\\.py' || true")
   os.execute("kill -9 \"$(cat /tmp/.hyprland-systemd-inhibit)\"")
 end)

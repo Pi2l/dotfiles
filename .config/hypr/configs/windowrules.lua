@@ -23,3 +23,9 @@ hl.window_rule({ match = { class = "org.gnome.Loupe" }, size = { 800, 500 } })
 
 -- modals
 hl.window_rule({ match = { modal = true }, float = true })
+
+-- pinned floating windows (stay visible when tiled windows gain focus)
+hl.window_rule({ match = { title = "(?i)picture[- ]in[- ]picture" }, float = true, pin = true })
+hl.window_rule({ match = { class = "hyprpolkitagent" }, float = true, pin = true })
+hl.window_rule({ match = { class = "xdg-desktop-portal.*" }, float = true, pin = true })
+hl.window_rule({ match = { class = "hyprland-share-picker" }, float = true, pin = true })

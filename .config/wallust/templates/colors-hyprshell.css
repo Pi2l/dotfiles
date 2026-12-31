@@ -1,0 +1,10 @@
+:root {
+    --border-color: rgba({{ foreground | rgb }}, 0.22);
+    --border-color-active: {{ color6 | saturate(0.4) }};
+
+    --bg-color: rgba({{ background | rgb }}, 0.88);
+    --bg-color-hover: color-mix(in srgb, {{ background }} 84%, {{ foreground }});
+
+    --text-color: {{ foreground }};
+    --bg-window-color: rgba({{ background | blend(color0) | rgb }}, 0.94);
+}
