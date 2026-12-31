@@ -1,0 +1,15 @@
+:root {
+  --cc-bg: rgba({{ background | rgb }}, 0.88);
+  --noti-border-color: rgba({{ foreground | rgb }}, 0.18);
+  --noti-bg: {{ background | blend(color0) | rgb }};
+  --noti-bg-alpha: 0.9;
+  --noti-bg-darker: {{ background }};
+  --noti-bg-hover: {{ background | blend(color4) }};
+  --noti-bg-focus: rgba({{ color0 | rgb }}, 0.6);
+  --noti-close-bg: rgba({{ foreground | rgb }}, 0.14);
+  --noti-close-bg-hover: rgba({{ foreground | rgb }}, 0.24);
+  --text-color: {{ foreground }};
+  --text-color-disabled: {{ color8 }};
+  --bg-selected: {{ color6 | saturate(0.3) }};
+  --slider-trough-bg: rgba({{ foreground | rgb }}, 0.2);
+}
