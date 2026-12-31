@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-31
 **Branch:** `2026-12-31-window-switcher`
-**Status:** Ready for Approval
+**Status:** Approved
 
 ## Intent & Why
 
@@ -19,7 +19,7 @@ We want a GNOME-like switching workflow:
 - Provide GNOME-like hold-and-release `Alt + Tab` scoped to the current workspace (`hyprshell` `switch` mode with `filter_by: [current_workspace]`), showing every individual window instance on that workspace.
 - Provide `Super + Tab` global multi-workspace overview (`hyprshell` `overview` mode) across all workspaces, including hidden floating windows in `special:float-<ws>`.
 - Automatically hide non-pinned floating windows on workspace `W` into `special:float-<W>` when a tiled window on `W` gains focus, and automatically restore a hidden floating window back to `W` (closing the special workspace and centering the cursor on it) when it is focused.
-- Preserve `follow_mouse = 1` in `.config/hypr/configs/inputs.lua`, keep PiP and polkit auth prompts pinned via `.config/hypr/configs/windowrules.lua`, and avoid hiding portal file pickers.
+- Preserve `follow_mouse = 1` in `.config/hypr/configs/inputs.lua` and keep PiP, polkit auth prompts, and portal file-picker dialogs pinned via `.config/hypr/configs/windowrules.lua` (so `float-manager.py` needs no hardcoded class exemption list).
 - Integrate `hyprshell` styling with `wallust` (`dark16` and `light16` palettes via `theme_switch.sh`).
 - Document installation (`hyprshell-bin` from AUR) and stow setup in `.config/README.md`.
 
@@ -67,7 +67,7 @@ We want a GNOME-like switching workflow:
     - **`windows.overview` (`Super + Tab`):** `modifier: "super"`, `key: "tab"`, showing all workspaces across monitors including `special:float-*` workspaces so hidden floating windows are always discoverable and selectable. Keep `hyprshell`'s app launcher disabled (or minimal/non-intrusive) so `Super + A` (`rofi`) remains the primary app launcher.
 - **Hyprland integration:**
   - `.config/hypr/configs/keybindings.lua`: remove `hl.bind(mainMod .. " + Tab", hl.dsp.window.cycle_next())` (and the obsolete commented `Super + Tab` block) so `hyprshell` manages `Alt + Tab` and `Super + Tab` without bind collisions.
-  - `.config/hypr/configs/windowrules.lua`: add `float = true, pin = true` rules for Picture-in-Picture windows (`title` matching `Picture-in-Picture`) and `hyprpolkitagent` (`class` matching `hyprpolkitagent`), so they remain visible across workspaces and are automatically exempted by Rule 1's `pinned == false` check. *(Design call: `pin = true` is ideal for PiP and polkit auth prompts since sticky-across-workspaces behavior is useful there, whereas `xdg-desktop-portal*` file pickers are exempted by class in `float-manager.py` instead of pinned so they stay bound to their workspace.)*
+  - `.config/hypr/configs/windowrules.lua`: add `float = true, pin = true` rules for Picture-in-Picture windows (`title` matching `Picture-in-Picture`), `hyprpolkitagent` (`class` matching `hyprpolkitagent`), and portal dialogs (`class` matching `xdg-desktop-portal*`), so they remain visible and are automatically exempted by Rule 1's `pinned == false` check without any class whitelist in `float-manager.py` (letting portal dialogs stay sticky across workspaces is intentionally accepted for v1).
   - `.config/hypr/configs/inputs.lua`: untouched (`follow_mouse = 1` preserved).
   - `.config/hypr/configs/autostarts.lua`: start `hyprshell run` on `hyprland.start`.
   - `.config/hypr/scripts/refresh.sh`: do **not** kill/restart `hyprshell` on theme refresh unless needed — `hyprshell` hot-reloads `styles.css` automatically when `wallust` writes updated colors.
@@ -87,10 +87,10 @@ It connects to Hyprland's event socket (`$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANC
 - **Rule 1 — Tiled window focused on regular workspace `W` (`workspace.id > 0`):**
   1. Inspect `hyprctl clients -j` to identify the focused client `C` matching `<addr>`.
   2. Proceed only if `C` exists, `C.floating == false`, and `C.workspace.id > 0`.
-  3. Find all other clients `F` where `F.floating == true`, `F.workspace.id == C.workspace.id`, `F.pinned == false`, `F.mapped == true`, and `F.class` is not in the portal exemption list (`xdg-desktop-portal*`).
+  3. Find all other clients `F` where `F.floating == true`, `F.workspace.id == C.workspace.id`, `F.pinned == false`, and `F.mapped == true`.
   4. Move all such `F` silently to `special:float-<W>` via a single `hyprctl --batch` command:
      `dispatch movetoworkspacesilent special:float-<W>,address:<F.address>`
-  5. Do not touch `pinned` floating windows (PiP, `hyprpolkitagent`), exempted portal dialogs, or unrelated `special:*` workspaces.
+  5. Do not touch `pinned` floating windows (PiP, `hyprpolkitagent`, portal dialogs) or unrelated `special:*` workspaces.
   6. Keep hidden floating windows in `special:float-<W>` even if the last tiled window on `W` closes or moves away (no extra lifecycle hooks needed; user restores via `Super + Tab`).
 
 - **Rule 2 — Hidden floating window focused inside `special:float-<W>`:**
@@ -112,7 +112,7 @@ It connects to Hyprland's event socket (`$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANC
 ## Verification Strategy
 
 - **Automated tests for `float-manager.py`:** Pure-logic unit tests covering:
-  - Tiled focus hides non-pinned floating windows on the same workspace into `special:float-<W>` and preserves `pinned` windows, `xdg-desktop-portal*` dialogs, and other workspaces.
+  - Tiled focus hides non-pinned floating windows on the same workspace into `special:float-<W>` and preserves `pinned` windows and other workspaces.
   - Focusing a window in `special:float-<W>` restores it to `W`, closes the open special workspace, focuses/raises it, and emits `movecursor` to the window's center.
   - Unrelated `special:*` workspaces, empty addresses, and in-flight/re-entrant events are ignored without loops.
 - **Live verification on Hyprland:**
